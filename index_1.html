@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OtoAnaliz — Araç İnceleme Sistemi</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a;
+    --bg1: #0f0f0f;
+    --bg2: #111;
+    --bg3: #161616;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #e5e5e5;
+    --text2: #aaa;
+    --text3: #777;
+    --amber: #f59e0b;
+    --blue: #38bdf8;
+    --purple: #a78bfa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --orange: #f97316;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  select, input {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 13px;
+    border-radius: 6px;
+    width: 100%;
+    font-family: inherit;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color .2s;
+  }
+  select:focus, input:focus { border-color: var(--amber); }
+  select option { background: #1a1a1a; }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--amber);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn:hover:not(:disabled) { opacity: .9; }
+  .btn:active:not(:disabled) { transform: scale(.99); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn-sec {
+    padding: 14px 0;
+    background: var(--bg2);
+    color: var(--text2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    cursor: pointer;
+    font-family: inherit;
+    width: 110px;
+    flex-shrink: 0;
+    transition: background .2s;
+  }
+  .btn-sec:hover { background: #1a1a1a; }
+  .lbl {
+    font-size: 10px;
+    letter-spacing: .18em;
+    color: var(--amber);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .field { margin-bottom: 22px; }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .card-head {
+    padding: 11px 16px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    color: var(--text2);
+  }
+  .card-body { padding: 16px; }
+  .bar-wrap { flex: 1; height: 7px; background: #1c1c1c; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; width: 0; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+  .tag {
+    font-size: 9px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .step-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+    transition: border-color .3s, color .3s;
+  }
+  .hint { font-size: 11px; color: var(--text3); margin-bottom: 9px; line-height: 1.6; }
+  .key-toggle {
+    font-size: 10px;
+    color: var(--text3);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: inherit;
+    letter-spacing: .05em;
+    padding: 0;
+    margin-top: 6px;
+    display: inline-block;
+  }
+  .key-toggle:hover { color: var(--amber); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp .4s ease forwards; }
+
+  #app { max-width: 640px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .score-grid { grid-template-columns: 1fr 1fr 1fr !important; gap: 7px !important; }
+    .score-num { font-size: 20px !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header style="border-bottom:1px solid #1a1a1a;background:var(--bg1);position:sticky;top:0;z-index:100;">
+  <div style="max-width:640px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px;">
+    <div style="width:36px;height:36px;border-radius:50%;border:2px solid var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+        <path d="M12 2a10 10 0 0 1 7.38 16.74"/>
+        <path d="M12 2a10 10 0 0 0-7.38 16.74"/>
+        <path d="M12 12l3-8"/>
+        <circle cx="12" cy="12" r="2" fill="#f59e0b"/>
+      </svg>
+    </div>
+    <div>
+      <div style="font-weight:700;font-size:15px;letter-spacing:.08em;">OTO<span style="color:var(--amber);">ANALİZ</span></div>
+      <div style="font-size:9px;color:#666;letter-spacing:.18em;">ARAÇ İNCELEME SİSTEMİ</div>
+    </div>
+    <button id="resetBtn" onclick="doReset()" style="display:none;margin-left:auto;font-size:10px;color:var(--text3);background:none;border:1px solid var(--border);padding:6px 13px;cursor:pointer;border-radius:4px;letter-spacing:.1em;font-family:inherit;transition:border-color .2s;">
+      YENİ SORGULAMA
+    </button>
+  </div>
+</header>
+
+<div id="app">
+
+  <!-- API KEY PANEL -->
+  <div id="apiPanel" style="margin-top:28px;">
+    <div style="padding:18px;background:#0d0d10;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:28px;">
+      <div style="font-size:10px;letter-spacing:.15em;color:#7c6fcd;margin-bottom:10px;">🔑 ANTHROPİC API ANAHTARI</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.7;">
+        Analiz için kendi API anahtarınızı girin. Anahtar yalnızca tarayıcınızda saklanır, hiçbir yere gönderilmez.<br>
+        <a href="https://console.anthropic.com/keys" target="_blank" style="color:#7c6fcd;text-decoration:none;">console.anthropic.com</a> adresinden edinebilirsiniz.
+      </div>
+      <div style="position:relative;">
+        <input type="password" id="apiKey" placeholder="sk-ant-api..." autocomplete="off"
+          style="padding-right:80px;" oninput="onKeyInput()">
+        <button class="key-toggle" onclick="toggleKey()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);">GÖSTER</button>
+      </div>
+      <div id="keyStatus" style="font-size:10px;margin-top:8px;color:var(--text3);"></div>
+    </div>
+  </div>
+
+  <!-- STEP INDICATOR -->
+  <div id="stepArea" style="display:flex;align-items:center;margin-bottom:28px;">
+    <div id="d1" class="step-dot" style="border:2px solid var(--amber);color:var(--amber);">1</div>
+    <div id="stepLine" style="flex:1;height:1px;margin:0 8px;background:var(--border);transition:background .4s;"></div>
+    <div id="d2" class="step-dot" style="border:2px solid var(--border);color:#444;">2</div>
+    <div id="stepLbl" style="margin-left:11px;font-size:10px;color:var(--text2);letter-spacing:.12em;">ARAÇ SEÇİMİ</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div id="s1">
+    <div class="field">
+      <label class="lbl">MARKA</label>
+      <select id="brandSel" onchange="onBrand()">
+        <option value="">— Marka seçin —</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="lbl">MODEL</label>
+      <select id="modelSel" disabled onchange="onModel()">
+        <option value="">— Önce marka seçin —</option>
+      </select>
+    </div>
+    <div style="margin-bottom:28px;">
+      <label class="lbl">MODEL YILI</label>
+      <select id="yearSel" disabled onchange="onYear()">
+        <option value="">— Önce model seçin —</option>
+      </select>
+    </div>
+    <div id="preview" style="display:none;padding:12px 15px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;margin-bottom:22px;font-size:12px;color:var(--text2);"></div>
+    <button class="btn" id="nextBtn" onclick="goS2()" disabled>DEVAM ET →</button>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="s2" style="display:none;">
+    <div id="badge" style="padding:12px 15px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;margin-bottom:22px;font-size:12px;color:var(--text2);"></div>
+    <div class="field">
+      <label class="lbl">SAHİBİNDEN.COM İLAN LİNKİ</label>
+      <div class="hint">İsteğe bağlı — ilan bilgileri analize dahil edilir</div>
+      <input type="url" id="linkInput" placeholder="https://www.sahibinden.com/ilan/...">
+    </div>
+    <div id="errBox" style="display:none;padding:12px 15px;background:#1a0808;border:1px solid #7f1d1d;border-radius:6px;margin-bottom:18px;font-size:11px;color:#f87171;line-height:1.7;"></div>
+    <div id="loadBox" style="display:none;padding:16px;border:1px solid var(--border);border-radius:6px;background:#0d0d0d;margin-bottom:18px;">
+      <div style="font-size:10px;color:var(--text2);letter-spacing:.12em;margin-bottom:12px;">YAPAY ZEKA ANALİZ EDİYOR</div>
+      <div id="l0" style="font-size:11px;color:#444;padding:4px 0;transition:color .3s;">○ Kronik arıza verileri işleniyor...</div>
+      <div id="l1" style="font-size:11px;color:#444;padding:4px 0;transition:color .3s;">○ Kullanıcı deneyimleri analiz ediliyor...</div>
+      <div id="l2" style="font-size:11px;color:#444;padding:4px 0;transition:color .3s;">○ Sürüş dinamikleri değerlendiriliyor...</div>
+      <div id="l3" style="font-size:11px;color:#444;padding:4px 0;transition:color .3s;">○ Rapor derleniyor...</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-sec" onclick="goS1()">← GERİ</button>
+      <button class="btn" id="analyzeBtn" onclick="doAnalyze()" style="flex:1;">ANALİZİ BAŞLAT ▶</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" style="display:none;"></div>
+
+</div><!-- /app -->
+
+<script>
+const CARS = {
+  "Volkswagen":   ["Golf","Passat","Polo","Tiguan","Jetta","Caddy","T-Roc","Touareg","Sharan","Scirocco"],
+  "Ford":         ["Focus","Fiesta","Mondeo","Kuga","EcoSport","Puma","Mustang","Transit","Ranger","S-Max"],
+  "Renault":      ["Clio","Megane","Symbol","Kadjar","Captur","Fluence","Laguna","Kangoo","Scenic","Talisman"],
+  "Fiat":         ["Egea","Tipo","500","Doblo","Linea","Bravo","Stilo","Marea","Punto","Freemont"],
+  "Toyota":       ["Corolla","Yaris","C-HR","RAV4","Auris","Avensis","Camry","Land Cruiser","Hilux","Prius"],
+  "Honda":        ["Civic","CR-V","Jazz","HR-V","Accord","City"],
+  "Hyundai":      ["i20","i30","Tucson","Elantra","Santa Fe","Accent","ix35","Kona","i10","Sonata"],
+  "Kia":          ["Ceed","Sportage","Picanto","Rio","Sorento","Stinger","Niro","Soul","Cerato","Optima"],
+  "Opel":         ["Astra","Corsa","Insignia","Mokka","Zafira","Vectra","Grandland","Crossland","Combo"],
+  "BMW":          ["1 Serisi","3 Serisi","5 Serisi","7 Serisi","X1","X3","X5","2 Serisi","4 Serisi","6 Serisi"],
+  "Mercedes-Benz":["A Serisi","B Serisi","C Serisi","E Serisi","S Serisi","GLA","GLC","GLE","CLA","CLS"],
+  "Audi":         ["A1","A3","A4","A5","A6","A7","A8","Q3","Q5","Q7"],
+  "Peugeot":      ["208","308","508","2008","3008","5008","407","307","206","Partner"],
+  "Citroën":      ["C3","C4","C5","C-Elysee","Berlingo","C5 Aircross","DS3"],
+  "Skoda":        ["Octavia","Fabia","Superb","Kodiaq","Karoq","Rapid","Yeti"],
+  "Seat":         ["Leon","Ibiza","Ateca","Arona","Toledo","Altea"],
+  "Dacia":        ["Sandero","Logan","Duster","Lodgy","Dokker","Spring"],
+  "Nissan":       ["Qashqai","Juke","X-Trail","Note","Micra","Navara"],
+  "Mazda":        ["3","6","CX-3","CX-5","CX-30","MX-5","2"],
+  "Volvo":        ["S60","S90","V40","V60","V90","XC40","XC60","XC90"],
+  "Subaru":       ["Forester","Outback","Impreza","Legacy","XV"],
+  "Alfa Romeo":   ["Giulia","Stelvio","Giulietta","159","156","147"],
+  "Porsche":      ["911","Cayenne","Macan","Panamera","Boxster"],
+  "Mitsubishi":   ["Outlander","ASX","L200","Eclipse Cross","Colt"],
+  "Chevrolet":    ["Cruze","Aveo","Captiva","Lacetti","Spark","Trax"],
+  "Land Rover":   ["Range Rover","Discovery","Defender","Freelander","Evoque","Sport"]
+};
+const YEARS = Array.from({length:35}, (_,i) => 2024 - i);
+
+let B = '', M = '', Y = '', loadIv;
+
+// Populate selects
+const bSel = document.getElementById('brandSel');
+Object.keys(CARS).forEach(b => { const o = document.createElement('option'); o.value = o.textContent = b; bSel.appendChild(o); });
+const ySel = document.getElementById('yearSel');
+YEARS.forEach(y => { const o = document.createElement('option'); o.value = o.textContent = y; ySel.appendChild(o); });
+
+// API Key handling
+function onKeyInput() {
+  const v = document.getElementById('apiKey').value.trim();
+  const st = document.getElementById('keyStatus');
+  if (!v) { st.textContent = ''; return; }
+  if (v.startsWith('sk-ant-')) {
+    st.style.color = '#22c55e';
+    st.textContent = '✓ Anahtar formatı geçerli görünüyor';
+    localStorage.setItem('oa_key', v);
+  } else {
+    st.style.color = '#f87171';
+    st.textContent = '⚠ Anahtar sk-ant- ile başlamalıdır';
+  }
+}
+function toggleKey() {
+  const inp = document.getElementById('apiKey');
+  const btn = document.querySelector('.key-toggle');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'GİZLE'; }
+  else { inp.type = 'password'; btn.textContent = 'GÖSTER'; }
+}
+// Restore saved key
+const saved = localStorage.getItem('oa_key');
+if (saved) {
+  document.getElementById('apiKey').value = saved;
+  const st = document.getElementById('keyStatus');
+  st.style.color = '#22c55e';
+  st.textContent = '✓ Kaydedilmiş anahtar yüklendi';
+}
+
+// Car selects
+function onBrand() {
+  B = bSel.value; M = ''; Y = '';
+  const ms = document.getElementById('modelSel');
+  ms.innerHTML = '<option value="">— Model seçin —</option>';
+  if (B) {
+    CARS[B].forEach(m => { const o = document.createElement('option'); o.value = o.textContent = m; ms.appendChild(o); });
+    ms.disabled = false;
+  } else ms.disabled = true;
+  ySel.disabled = true; ySel.value = '';
+  upd();
+}
+function onModel() { M = document.getElementById('modelSel').value; ySel.disabled = !M; if (!M) ySel.value = ''; Y = ''; upd(); }
+function onYear() { Y = ySel.value; upd(); }
+function upd() {
+  const p = document.getElementById('preview');
+  if (B && M && Y) {
+    p.style.display = 'block';
+    p.innerHTML = 'Seçilen: <strong style="color:#f5f5f5">' + Y + ' ' + B + ' ' + M + '</strong>';
+  } else p.style.display = 'none';
+  document.getElementById('nextBtn').disabled = !(B && M && Y);
+}
+
+function goS2() {
+  document.getElementById('s1').style.display = 'none';
+  document.getElementById('s2').style.display = 'block';
+  setDot2(true);
+  document.getElementById('stepLine').style.background = '#f59e0b';
+  document.getElementById('stepLbl').textContent = 'BAĞLANTI & ANALİZ';
+  document.getElementById('badge').innerHTML = '<span style="color:#f59e0b">▶</span> ' + Y + ' ' + B + ' ' + M;
+}
+function goS1() {
+  document.getElementById('s2').style.display = 'none';
+  document.getElementById('s1').style.display = 'block';
+  setDot2(false);
+  document.getElementById('stepLine').style.background = '#2a2a2a';
+  document.getElementById('stepLbl').textContent = 'ARAÇ SEÇİMİ';
+  document.getElementById('errBox').style.display = 'none';
+}
+function setDot2(on) {
+  const d = document.getElementById('d2');
+  d.style.borderColor = on ? '#f59e0b' : '#2a2a2a';
+  d.style.color = on ? '#f59e0b' : '#444';
+}
+
+const loadTexts = [
+  'Kronik arıza verileri işleniyor...',
+  'Kullanıcı deneyimleri analiz ediliyor...',
+  'Sürüş dinamikleri değerlendiriliyor...',
+  'Rapor derleniyor...'
+];
+let ldot = 0;
+function tickLoad() {
+  ldot = Math.min(ldot + 1, 4);
+  loadTexts.forEach((t, i) => {
+    const el = document.getElementById('l' + i);
+    el.style.color = i < ldot ? '#f59e0b' : '#444';
+    el.textContent = (i < ldot ? '✓ ' : '○ ') + t;
+  });
+}
+
+function extractJSON(t) {
+  try { return JSON.parse(t.trim()); } catch(e) {}
+  const s = t.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  try { return JSON.parse(s); } catch(e) {}
+  const m = t.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch(e) {} }
+  throw new Error('JSON çözümlenemedi');
+}
+
+async function doAnalyze() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) {
+    alert('Lütfen önce Anthropic API anahtarınızı girin.');
+    document.getElementById('apiKey').focus();
+    return;
+  }
+
+  const link = document.getElementById('linkInput').value.trim();
+  document.getElementById('errBox').style.display = 'none';
+  document.getElementById('loadBox').style.display = 'block';
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  ldot = 0; tickLoad();
+  loadIv = setInterval(tickLoad, 900);
+
+  const prompt = `"${Y} ${B} ${M}" aracı hakkında kapsamlı teknik inceleme yap.${link ? ' Sahibinden.com ilanı: ' + link : ''}
+
+YALNIZCA aşağıdaki JSON formatında yanıt ver, başka hiçbir şey yazma:
+{"kronik_sorunlar":{"puan":7,"liste":[{"sorun":"başlık","aciklama":"açıklama","siddet":"Orta"}],"genel_yorum":"özet"},"konfor_yalitim":{"puan":7,"ses_yalitimi":6,"yolcu_konforu":7,"ic_mekan":7,"genel_yorum":"özet"},"surus_dinamikleri":{"puan":7,"yol_tutusu":7,"direksiyon":7,"motor_performansi":7,"genel_yorum":"özet"},"satin_alma_tavsiyesi":"tavsiye","alternatifler":["araç1","araç2","araç3"]}
+
+Puanlar 1-10 arası gerçekçi olsun. 3-5 sorun listele. siddet: Düşük, Orta veya Yüksek.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: 'Sen Türkiye ikinci el araç pazarını çok iyi bilen deneyimli bir otomotiv uzmanısın. SADECE geçerli JSON döndür, başka hiçbir şey yazma.',
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    clearInterval(loadIv);
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error?.message || 'HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+    const raw = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (!raw) throw new Error('Model boş yanıt döndürdü');
+    showResult(extractJSON(raw));
+
+  } catch(e) {
+    clearInterval(loadIv);
+    document.getElementById('loadBox').style.display = 'none';
+    btn.disabled = false;
+    btn.textContent = 'ANALİZİ BAŞLAT ▶';
+    const eb = document.getElementById('errBox');
+    eb.style.display = 'block';
+    eb.innerHTML = '<strong>Hata:</strong> ' + e.message + '<br><span style="font-size:10px;color:#888;">API anahtarınızı kontrol edin ve tekrar deneyin.</span>';
+  }
+}
+
+function sc(s) { return s === 'Yüksek' ? '#ef4444' : s === 'Orta' ? '#f97316' : '#22c55e'; }
+
+function barRow(label, val, color, w) {
+  return `
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+    <div style="font-size:11px;color:#aaa;width:${w||110}px;flex-shrink:0;">${label}</div>
+    <div class="bar-wrap"><div class="bar-fill" style="width:${val*10}%;background:${color};"></div></div>
+    <div style="font-size:11px;color:${color};width:28px;text-align:right;flex-shrink:0;">${val}/10</div>
+  </div>`;
+}
+
+function showResult(r) {
+  document.getElementById('s2').style.display = 'none';
+  document.getElementById('stepArea').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'block';
+
+  const alt = r.alternatifler || [];
+  const el = document.getElementById('result');
+  el.style.display = 'block';
+  el.className = 'fade-up';
+
+  el.innerHTML = `
+  <div style="margin-bottom:22px;">
+    <div style="font-size:10px;letter-spacing:.18em;color:#f59e0b;margin-bottom:5px;">ANALİZ RAPORU</div>
+    <div style="font-size:20px;font-weight:700;color:#f5f5f5;">${Y} ${B} ${M}</div>
+  </div>
+
+  <div class="score-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:22px;">
+    ${[
+      {l:'GÜVENİLİRLİK', v:r.kronik_sorunlar?.puan, c:'#f59e0b'},
+      {l:'KONFOR',        v:r.konfor_yalitim?.puan,  c:'#38bdf8'},
+      {l:'SÜRÜŞ',         v:r.surus_dinamikleri?.puan,c:'#a78bfa'}
+    ].map(x => `
+    <div style="padding:16px 12px;background:#111;border:1px solid ${x.c}20;border-radius:8px;text-align:center;">
+      <div class="score-num" style="font-size:26px;font-weight:700;color:${x.c};">${x.v}<span style="font-size:11px;color:#555;">/10</span></div>
+      <div style="font-size:8px;letter-spacing:.15em;color:#777;margin-top:4px;">${x.l}</div>
+    </div>`).join('')}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span style="color:#f59e0b;font-size:14px;">⚠</span> KRONİK SORUNLAR</div>
+    <div class="card-body">
+      ${barRow('Güvenilirlik', r.kronik_sorunlar?.puan||5, '#f59e0b', 90)}
+      <div style="margin:12px 0 4px;">
+        ${(r.kronik_sorunlar?.liste||[]).map(s => `
+        <div style="padding:10px 12px;background:#0d0d0d;border:1px solid #1e1e1e;border-radius:5px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;">
+          <span class="tag" style="background:${sc(s.siddet)}18;color:${sc(s.siddet)};margin-top:1px;">${s.siddet}</span>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#ddd;margin-bottom:3px;">${s.sorun}</div>
+            <div style="font-size:11px;color:#bbb;line-height:1.6;">${s.aciklama}</div>
+          </div>
+        </div>`).join('')}
+      </div>
+      <div style="font-size:11px;color:#bbb;line-height:1.8;border-top:1px solid #222;padding-top:12px;">${r.kronik_sorunlar?.genel_yorum||''}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span style="color:#38bdf8;">◈</span> KONFOR & YALITIM</div>
+    <div class="card-body">
+      ${barRow('Genel Konfor',   r.konfor_yalitim?.puan||5,        '#38bdf8')}
+      ${barRow('Ses Yalıtımı',   r.konfor_yalitim?.ses_yalitimi||5, '#38bdf8')}
+      ${barRow('Yolcu Konforu',  r.konfor_yalitim?.yolcu_konforu||5,'#38bdf8')}
+      ${barRow('İç Mekan',       r.konfor_yalitim?.ic_mekan||5,     '#38bdf8')}
+      <div style="font-size:11px;color:#bbb;line-height:1.8;border-top:1px solid #222;padding-top:12px;margin-top:4px;">${r.konfor_yalitim?.genel_yorum||''}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span style="color:#a78bfa;">◎</span> SÜRÜŞ DİNAMİKLERİ</div>
+    <div class="card-body">
+      ${barRow('Genel Sürüş',    r.surus_dinamikleri?.puan||5,           '#a78bfa')}
+      ${barRow('Yol Tutuşu',     r.surus_dinamikleri?.yol_tutusu||5,     '#a78bfa')}
+      ${barRow('Direksiyon',     r.surus_dinamikleri?.direksiyon||5,     '#a78bfa')}
+      ${barRow('Motor Perf.',    r.surus_dinamikleri?.motor_performansi||5,'#a78bfa')}
+      <div style="font-size:11px;color:#bbb;line-height:1.8;border-top:1px solid #222;padding-top:12px;margin-top:4px;">${r.surus_dinamikleri?.genel_yorum||''}</div>
+    </div>
+  </div>
+
+  <div style="padding:20px;background:#0a140a;border:1px solid #22c55e28;border-radius:8px;margin-bottom:14px;">
+    <div style="font-size:9px;letter-spacing:.18em;color:#22c55e;margin-bottom:10px;">UZMAN TAVSİYESİ</div>
+    <div style="font-size:12px;color:#86efac;line-height:1.9;">${r.satin_alma_tavsiyesi||''}</div>
+  </div>
+
+  ${alt.length ? `
+  <div style="padding:16px;background:#0d0d0d;border:1px solid #222;border-radius:8px;margin-bottom:28px;">
+    <div style="font-size:9px;letter-spacing:.18em;color:#888;margin-bottom:12px;">DİĞER ALTERNATİFLER</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      ${alt.map(a => `<span style="font-size:11px;padding:5px 13px;border:1px solid #333;border-radius:20px;color:#aaa;background:#161616;">${a}</span>`).join('')}
+    </div>
+  </div>` : ''}
+
+  <div style="font-size:10px;color:#444;text-align:center;letter-spacing:.06em;line-height:2;padding-top:8px;">
+    BU ANALİZ YAPAY ZEKA TARAFINDAN HAZIRLANMIŞTIR.<br>
+    SATIN ALMA KARARINIZDAN ÖNCE UZMAN GÖRÜŞÜ ALMANIZ TAVSİYE EDİLİR.
+  </div>`;
+
+  // Trigger bar animations after render
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      const w = b.style.width;
+      b.style.width = '0';
+      requestAnimationFrame(() => { b.style.width = w; });
+    });
+  }, 100);
+}
+
+function doReset() {
+  ['s2','result'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+  document.getElementById('result').innerHTML = '';
+  document.getElementById('s1').style.display = 'block';
+  document.getElementById('stepArea').style.display = 'flex';
+  document.getElementById('resetBtn').style.display = 'none';
+  setDot2(false);
+  document.getElementById('stepLine').style.background = '#2a2a2a';
+  document.getElementById('stepLbl').textContent = 'ARAÇ SEÇİMİ';
+  document.getElementById('loadBox').style.display = 'none';
+  document.getElementById('errBox').style.display = 'none';
+  document.getElementById('linkInput').value = '';
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = false; btn.textContent = 'ANALİZİ BAŞLAT ▶';
+  bSel.value = ''; B = M = Y = '';
+  const ms = document.getElementById('modelSel');
+  ms.innerHTML = '<option value="">— Önce marka seçin —</option>';
+  ms.disabled = true;
+  ySel.disabled = true; ySel.value = '';
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('nextBtn').disabled = true;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
